@@ -158,7 +158,8 @@ class ProductController extends Controller
         // Increment views safely without blocking (only for public requests)
         if (!$isAdmin) {
             try {
-                Product::where('id', $productData['id'])->increment('views');
+                // toBase(): bump the counter without touching updated_at (used as lastmod).
+                Product::where('id', $productData['id'])->toBase()->increment('views');
             } catch (\Exception $e) {
                 // Ignore view increment errors
             }

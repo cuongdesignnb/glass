@@ -48,16 +48,18 @@ async function fetchAll<T>(endpoint: string): Promise<T[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // No lastModified on static pages: there is no real edit date, and a fake
+  // "now" teaches Google to ignore the field.
   const staticPages: MetadataRoute.Sitemap = [
-    { url: APP_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
-    { url: `${APP_URL}/san-pham`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
-    { url: `${APP_URL}/bo-suu-tap`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${APP_URL}/bai-viet`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
-    { url: `${APP_URL}/gioi-thieu`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${APP_URL}/lien-he`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${APP_URL}/faq`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.5 },
-    { url: `${APP_URL}/thu-kinh-ao`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${APP_URL}/voucher`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.5 },
+    { url: APP_URL, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${APP_URL}/san-pham`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${APP_URL}/bo-suu-tap`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${APP_URL}/bai-viet`, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${APP_URL}/gioi-thieu`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${APP_URL}/lien-he`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${APP_URL}/faq`, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${APP_URL}/thu-kinh-ao`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${APP_URL}/voucher`, changeFrequency: 'weekly', priority: 0.5 },
   ];
 
   const [products, articles, collections, categories, pages] = await Promise.all([
