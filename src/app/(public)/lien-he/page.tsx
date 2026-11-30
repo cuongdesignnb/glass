@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return generateMeta({
     title: `Liên hệ ${siteName} | Tư vấn kính mắt`,
-    description: `Thông tin liên hệ ${siteName}, gồm số điện thoại, email, địa chỉ và giờ hoạt động khi có dữ liệu công khai.`,
+    description: `Thông tin liên hệ ${siteName}, gồm số điện thoại, email, địa chỉ cửa hàng và giờ mở cửa. Liên hệ để được tư vấn chọn gọng và tròng kính.`,
     url: '/lien-he',
   });
 }

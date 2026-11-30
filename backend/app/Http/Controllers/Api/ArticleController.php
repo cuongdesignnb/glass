@@ -66,7 +66,10 @@ class ArticleController extends Controller
             })
             ->firstOrFail();
 
-        $article->increment('views');
+        // Count the view without touching updated_at: that column feeds the
+        // public "last modified" dates, which must only change on real edits.
+        Article::whereKey($article->id)->toBase()->increment('views');
+        $article->views = $article->views + 1;
 
         return response()->json($article);
     }

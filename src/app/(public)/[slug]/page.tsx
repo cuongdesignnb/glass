@@ -17,6 +17,30 @@ function ssrHeaders(): Record<string, string> {
   return h;
 }
 
+// The page template already renders the title as the single <h1>, so any <h1>
+// typed into the page content is demoted to <h2>.
+function demoteH1(html: string): string {
+  return html.replace(/<h1(\s|>)/gi, '<h2$1').replace(/<\/h1>/gi, '</h2>');
+}
+
+// Meta description fallback taken from the page's own text (not the title).
+function excerpt(html: string, max = 155): string {
+  const text = html
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 60)).replace(/[,;:\-–]+$/, '') + '…';
+}
+
+function pageDescription(page: any, siteName: string): string {
+  return page.meta_desc || (page.content ? excerpt(page.content) : '') || `${page.title} - ${siteName}`;
+}
+
 async function getPage(slug: string) {
   try {
     const controller = new AbortController();
@@ -41,7 +65,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const siteName = settings['site_name'] || 'MITOO';
   return await generateMeta({
     title: page.meta_title || page.title,
-    description: page.meta_desc || `${page.title} - ${siteName}`,
+    description: pageDescription(page, siteName),
     url: `/${page.slug}`,
   });
 }
@@ -64,7 +88,7 @@ export default async function StaticPage({ params }: { params: Promise<{ slug: s
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: page.title,
-    description: page.meta_desc || page.title,
+    description: pageDescription(page, siteName),
     url: `${APP_URL}/${page.slug}`,
     isPartOf: {
       '@type': 'WebSite',
@@ -97,7 +121,7 @@ export default async function StaticPage({ params }: { params: Promise<{ slug: s
         {page.content ? (
           <div
             className="article-content"
-            dangerouslySetInnerHTML={{ __html: page.content }}
+            dangerouslySetInnerHTML={{ __html: demoteH1(page.content) }}
             style={{
               color: 'var(--color-text)',
               lineHeight: 1.8,
