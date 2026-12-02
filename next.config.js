@@ -20,6 +20,22 @@ const nextConfig = {
         destination: '/danh-muc/trong-kinh',
         permanent: true,
       },
+      // Legacy URLs Google still has from the old site (approved mappings).
+      {
+        source: '/index.html',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/checkout.html',
+        destination: '/thanh-toan',
+        permanent: true,
+      },
+      {
+        source: '/tin-tuc',
+        destination: '/bai-viet',
+        permanent: true,
+      },
     ];
   },
   images: {
