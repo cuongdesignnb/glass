@@ -122,7 +122,8 @@ export default function ProductDetailClient({
   useEffect(() => {
     if (typeof window !== "undefined" && !isInitializedRef.current) {
       const params = new URLSearchParams(window.location.search);
-      const colorParam = params.get("color");
+      // Old indexed URLs can carry line breaks/double spaces in the colour name.
+      const colorParam = params.get("color")?.replace(/\s+/g, " ").trim();
       const optionIdsParam = params.get("option_ids");
 
       let index = -1;

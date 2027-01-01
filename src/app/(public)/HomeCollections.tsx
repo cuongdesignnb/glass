@@ -28,6 +28,8 @@ type HomeCollectionsProps = {
   title?: string;
   description?: string;
   ctaText?: string;
+  /** h1 on /bo-suu-tap, where this is the page heading; h2 on the homepage. */
+  headingLevel?: 'h1' | 'h2';
 };
 
 function imageUrl(path?: string | null): string | null {
@@ -43,7 +45,9 @@ export default function HomeCollections({
   title = 'Bộ Sưu Tập Theo Phong Cách',
   description = 'Chọn bộ sưu tập phù hợp với cá tính và lối sống của bạn',
   ctaText = 'Khám phá',
+  headingLevel: Heading = 'h2',
 }: HomeCollectionsProps) {
+  const CardHeading = Heading === 'h1' ? 'h2' : 'h3';
   const scrollRef = useRef<HTMLDivElement>(null);
 
   if (!enabled || collections.length === 0) return null;
@@ -62,7 +66,7 @@ export default function HomeCollections({
       <div className="container">
         <div className="section__header">
           <span className="section__tag">{eyebrow}</span>
-          <h2 id="home-collections-title" className="section__title">{title}</h2>
+          <Heading id="home-collections-title" className="section__title">{title}</Heading>
           <p className="section__subtitle">{description}</p>
         </div>
 
@@ -100,7 +104,7 @@ export default function HomeCollections({
                   )}
 
                   <div className="style-card__overlay" />
-                  <h3 className="style-card__name">{collection.name}</h3>
+                  <CardHeading className="style-card__name">{collection.name}</CardHeading>
                   <div className="style-card__hover-info">
                     {collection.tag && (
                       <span className="style-card__tag" style={{ color: accent, borderColor: `${accent}66`, background: `${accent}22` }}>

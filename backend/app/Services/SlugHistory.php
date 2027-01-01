@@ -216,6 +216,56 @@ final class SlugHistory
     }
 
     /**
+     * Import one historical slug that was changed before history existed.
+     *
+     * Returns READY/RECORDED when the row can be (or was) written, EXISTS when
+     * it is already there, or the reason it was refused. Running it again never
+     * creates duplicates and never overwrites an existing mapping.
+     *
+     * $verifiedCurrentSlug is the slug the entity had when the mapping was
+     * checked by hand. If it changed since, the mapping must be checked again.
+     */
+    public static function backfill(
+        string $entityType,
+        int $entityId,
+        string $oldSlug,
+        string $verifiedCurrentSlug,
+        bool $write,
+    ): string {
+        return DB::transaction(function () use ($entityType, $entityId, $oldSlug, $verifiedCurrentSlug, $write): string {
+            $class = self::modelClass($entityType);
+
+            if ($oldSlug === '' || $oldSlug === $verifiedCurrentSlug) {
+                return 'INVALID';
+            }
+
+            $history = SlugRedirect::query()
+                ->where('entity_type', $entityType)
+                ->where('old_slug', $oldSlug)
+                ->first();
+            if ($history !== null) {
+                return (int) $history->entity_id === $entityId ? 'EXISTS' : 'CONFLICT';
+            }
+
+            /** @var Model|null $entity */
+            $entity = $class::query()->lockForUpdate()->find($entityId);
+
+            return match (true) {
+                $entity === null => 'MISSING',
+                ! self::isPubliclyVisible($entityType, $entity) => 'HIDDEN',
+                (string) $entity->getAttribute('slug') !== $verifiedCurrentSlug => 'CHANGED',
+                $class::query()->where('slug', $oldSlug)->exists() => 'IN_USE',
+                ! $write => 'READY',
+                default => tap('RECORDED', fn () => SlugRedirect::create([
+                    'entity_type' => $entityType,
+                    'entity_id' => $entityId,
+                    'old_slug' => $oldSlug,
+                ])),
+            };
+        });
+    }
+
+    /**
      * Build the public 308 response for a historical slug, or return null.
      * The current entity is resolved by ID and must still be publicly visible.
      */

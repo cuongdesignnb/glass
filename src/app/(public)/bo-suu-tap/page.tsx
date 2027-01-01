@@ -25,6 +25,7 @@ export default async function CollectionsPage() {
       {collections.length > 0 ? (
         <HomeCollections
           collections={collections}
+          headingLevel="h1"
           eyebrow="Khám Phá"
           title="Tất Cả Bộ Sưu Tập"
           description="Mỗi bộ sưu tập được quản lý từ Admin và liên kết trực tiếp tới những sản phẩm đã được lựa chọn."

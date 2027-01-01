@@ -139,6 +139,23 @@ export function isOutOfRangePage(
   return Number(requestedPage) > Math.max(1, lastPage);
 }
 
+/**
+ * `?page=1` (or an invalid page value, which renders page 1) duplicates the
+ * listing root. Returns the clean URL to redirect to, keeping every other
+ * parameter, or null when the URL is already clean.
+ */
+export function firstPageRedirectUrl(path: string, raw: RawSearchParams = {}): string | null {
+  if (raw.page === undefined || positiveInteger(firstValue(raw.page)) !== '1') return null;
+
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw)) {
+    if (key === 'page' || value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) params.append(key, item);
+  }
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
 export function productCategoryUrl(category: { slug?: unknown } | null | undefined): string {
   const slug = token(String(category?.slug || ''));
   return slug ? `/danh-muc/${encodeURIComponent(slug)}` : '/san-pham';

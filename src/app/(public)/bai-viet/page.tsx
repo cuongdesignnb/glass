@@ -1,11 +1,13 @@
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { UpstreamError } from '@/lib/public-entity';
 import { generateMeta, generateCollectionPageSchema, generateBreadcrumbSchema } from '@/lib/seo';
 import { publicApi } from '@/lib/api';
 import {
   articleApiParams,
   articleListingCanonicalPolicy,
   articleListingUrl,
+  firstPageRedirectUrl,
   isOutOfRangePage,
   normalizeArticleSearchParams,
   type RawSearchParams,
@@ -30,10 +32,13 @@ export default async function ArticlesPage({ searchParams = {} }: { searchParams
   const filters = normalizeArticleSearchParams(searchParams);
   const seoPolicy = articleListingCanonicalPolicy(searchParams);
   const listingUrl = articleListingUrl(filters);
+  const firstPageUrl = firstPageRedirectUrl('/bai-viet', searchParams);
+  if (firstPageUrl) permanentRedirect(firstPageUrl);
   const [articleResponse, categoryResponse] = await Promise.all([
     publicApi.getArticles(articleApiParams(filters)).catch(() => null),
     publicApi.getArticleCategories({}).catch(() => []),
   ]);
+  if (!articleResponse) throw new UpstreamError('Listing API unavailable for /bai-viet');
   if (isOutOfRangePage(filters.page, articleResponse)) notFound();
   const articles = Array.isArray(articleResponse?.data) ? articleResponse.data : [];
   const categories = Array.isArray(categoryResponse)

@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { cache, type CSSProperties } from 'react';
 import { FiArrowLeft, FiArrowRight } from 'react-icons/fi';
 import { generateBreadcrumbSchema, generateMeta } from '@/lib/seo';
+import { fetchPublicEntity, isEntityRedirect } from '@/lib/public-entity';
 import '../../san-pham/products.css';
 import './collection.css';
 
@@ -21,7 +22,6 @@ function ssrHeaders(): Record<string, string> {
 }
 
 type SearchParams = Record<string, string | string[] | undefined>;
-type CollectionRedirect = { redirectTo: string };
 
 function queryString(searchParams?: SearchParams): string {
   const query = new URLSearchParams();
@@ -36,27 +36,10 @@ function queryString(searchParams?: SearchParams): string {
   return serialized ? `?${serialized}` : '';
 }
 
-function isCollectionRedirect(value: any): value is CollectionRedirect {
-  return Boolean(value && typeof value.redirectTo === 'string' && value.redirectTo.length > 0);
-}
-
-const getCollection = cache(async (slug: string, searchParams?: SearchParams) => {
-  try {
-    const response = await fetch(`${SSR_API}/public/collections/${encodeURIComponent(slug)}${queryString(searchParams)}`, {
-      headers: ssrHeaders(),
-      cache: 'no-store',
-      redirect: 'manual',
-    });
-    if (response.status === 301 || response.status === 308) {
-      const location = response.headers.get('location');
-      return location ? { redirectTo: location } : null;
-    }
-    if (!response.ok) return null;
-    return response.json();
-  } catch {
-    return null;
-  }
-});
+const getCollection = cache(async (slug: string, searchParams?: SearchParams) => fetchPublicEntity(
+  `${SSR_API}/public/collections/${encodeURIComponent(slug)}${queryString(searchParams)}`,
+  { headers: ssrHeaders(), cache: 'no-store' },
+));
 
 function mediaUrl(path?: string | null): string | null {
   if (!path) return null;
@@ -78,7 +61,7 @@ export async function generateMetadata({ params, searchParams }: {
   const collection = await getCollection(params.slug, resolvedSearchParams);
   if (!collection) return {};
 
-  if (isCollectionRedirect(collection)) {
+  if (isEntityRedirect(collection)) {
     return { alternates: { canonical: collection.redirectTo }, robots: { index: false, follow: false } };
   }
 
@@ -96,7 +79,7 @@ export default async function CollectionPage({ params, searchParams }: {
 }) {
   const resolvedSearchParams = searchParams instanceof Promise ? await searchParams : (searchParams || {});
   const collection = await getCollection(params.slug, resolvedSearchParams);
-  if (isCollectionRedirect(collection)) {
+  if (isEntityRedirect(collection)) {
     permanentRedirect(collection.redirectTo);
   }
   if (!collection) notFound();

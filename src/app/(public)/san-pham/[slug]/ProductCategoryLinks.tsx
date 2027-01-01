@@ -40,19 +40,34 @@ function getLinkedCategories(
 
 export default function ProductCategoryLinks({ primaryCategory, categories }: ProductCategoryLinksProps) {
   const linkedCategories = getLinkedCategories(primaryCategory, categories);
-  if (linkedCategories.length === 0) return null;
+
+  return <LinkRow ariaLabel="Danh mục sản phẩm" label="Thuộc danh mục:" items={linkedCategories} href={(category) => productCategoryUrl(category)} />;
+}
+
+/** Collections this product belongs to, shown below the buying area. */
+export function ProductCollectionLinks({ collections }: { collections?: ProductCategory[] | null }) {
+  return <LinkRow ariaLabel="Bộ sưu tập" label="Xem thêm trong bộ sưu tập:" items={getLinkedCategories(null, collections)} href={(collection) => `/bo-suu-tap/${encodeURIComponent(String(collection.slug))}`} />;
+}
+
+function LinkRow({ ariaLabel, label, items, href }: {
+  ariaLabel: string;
+  label: string;
+  items: ProductCategory[];
+  href: (item: ProductCategory) => string;
+}) {
+  if (items.length === 0) return null;
 
   return (
-    <nav className="product-category-links" aria-label="Danh mục sản phẩm">
-      <span className="product-category-links__label">Thuộc danh mục:</span>
+    <nav className="product-category-links" aria-label={ariaLabel}>
+      <span className="product-category-links__label">{label}</span>
       <div className="product-category-links__items">
-        {linkedCategories.map((category) => (
+        {items.map((item) => (
           <Link
-            key={category.id || category.slug}
-            href={productCategoryUrl(category)}
+            key={item.id || item.slug}
+            href={href(item)}
             className="product-category-links__item"
           >
-            {category.name}
+            {item.name}
           </Link>
         ))}
       </div>

@@ -71,7 +71,17 @@ class ArticleController extends Controller
         Article::whereKey($article->id)->toBase()->increment('views');
         $article->views = $article->views + 1;
 
-        return response()->json($article);
+        // Neighbouring articles: every published article is linked from at least
+        // one other article instead of only from deep listing pages.
+        $neighbour = fn (string $operator, string $direction) => Article::published()
+            ->where('id', $operator, $article->id)
+            ->orderBy('id', $direction)
+            ->first(['id', 'title', 'slug']);
+
+        return response()->json($article->toArray() + [
+            'previous_article' => $neighbour('<', 'desc')?->only(['title', 'slug']),
+            'next_article' => $neighbour('>', 'asc')?->only(['title', 'slug']),
+        ]);
     }
 
     public function store(Request $request)

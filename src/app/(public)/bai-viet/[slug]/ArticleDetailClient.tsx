@@ -311,6 +311,23 @@ export default function ArticleDetailClient({ article, related, processedContent
       </div>
 
       {/* Related Articles Bottom */}
+      {(article.previous_article || article.next_article) && (
+        <nav className="article-neighbours" aria-label="Bài viết liền kề">
+          {article.previous_article && (
+            <Link href={`/bai-viet/${article.previous_article.slug}`} className="article-neighbours__link">
+              <span>Bài trước</span>
+              {article.previous_article.title}
+            </Link>
+          )}
+          {article.next_article && (
+            <Link href={`/bai-viet/${article.next_article.slug}`} className="article-neighbours__link article-neighbours__link--next">
+              <span>Bài sau</span>
+              {article.next_article.title}
+            </Link>
+          )}
+        </nav>
+      )}
+
       {related.length > 0 && (
         <div className="article-related-section">
           <h2 className="article-related-section__title">Bài Viết Liên Quan</h2>

@@ -68,6 +68,7 @@ test('admin editors use the backend preview contract before confirming a slug ch
 });
 
 test('public detail pages manually handle backend permanent slug redirects', () => {
+  assert.match(read('src/lib/public-entity.ts'), /redirect:\s*'manual'/);
   const pages = [
     read('src/app/(public)/san-pham/[slug]/page.tsx'),
     read('src/app/(public)/bai-viet/[slug]/page.tsx'),
@@ -75,7 +76,7 @@ test('public detail pages manually handle backend permanent slug redirects', () 
   ];
 
   for (const source of pages) {
-    assert.match(source, /redirect:\s*'manual'/);
+    assert.match(source, /fetchPublicEntity\(/);
     assert.match(source, /cache:\s*'no-store'/);
     assert.match(source, /permanentRedirect/);
     assert.match(source, /queryString/);
