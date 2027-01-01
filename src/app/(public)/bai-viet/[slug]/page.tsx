@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { generateMeta, generateArticleSchema, generateBreadcrumbSchema } from '@/lib/seo';
 import { getPublicSettings } from '@/lib/settings';
+import { fetchPublicEntity, isEntityRedirect } from '@/lib/public-entity';
 import ArticleDetailClient from './ArticleDetailClient';
 import '../articles.css';
 
@@ -21,7 +22,6 @@ function ssrHeaders(): Record<string, string> {
 }
 
 type SearchParams = Record<string, string | string[] | undefined>;
-type ArticleRedirect = { redirectTo: string };
 
 function queryString(searchParams?: SearchParams): string {
   const query = new URLSearchParams();
@@ -36,26 +36,11 @@ function queryString(searchParams?: SearchParams): string {
   return serialized ? `?${serialized}` : '';
 }
 
-function isArticleRedirect(value: any): value is ArticleRedirect {
-  return Boolean(value && typeof value.redirectTo === 'string' && value.redirectTo.length > 0);
-}
-
 async function getArticle(slug: string, searchParams?: SearchParams) {
-  try {
-    const res = await fetch(`${SSR_API}/public/articles/${encodeURIComponent(slug)}${queryString(searchParams)}`, {
-      headers: ssrHeaders(),
-      cache: 'no-store',
-      redirect: 'manual',
-    });
-    if (res.status === 301 || res.status === 308) {
-      const location = res.headers.get('location');
-      return location ? { redirectTo: location } : null;
-    }
-    if (!res.ok) return null;
-    return res.json();
-  } catch {
-    return null;
-  }
+  return fetchPublicEntity(
+    `${SSR_API}/public/articles/${encodeURIComponent(slug)}${queryString(searchParams)}`,
+    { headers: ssrHeaders(), cache: 'no-store' },
+  );
 }
 
 async function getRelatedArticles(articleId: number, tags: string[]) {
@@ -152,7 +137,7 @@ export async function generateMetadata({ params, searchParams }: {
     return { title: 'Bài viết không tìm thấy' };
   }
 
-  if (isArticleRedirect(article)) {
+  if (isEntityRedirect(article)) {
     return { alternates: { canonical: article.redirectTo }, robots: { index: false, follow: false } };
   }
 
@@ -177,7 +162,7 @@ export default async function ArticleDetailPage({ params, searchParams }: {
   const { slug } = await params;
   const resolvedSearchParams = searchParams instanceof Promise ? await searchParams : (searchParams || {});
   const article = await getArticle(slug, resolvedSearchParams);
-  if (isArticleRedirect(article)) {
+  if (isEntityRedirect(article)) {
     permanentRedirect(article.redirectTo);
   }
   if (!article) notFound();

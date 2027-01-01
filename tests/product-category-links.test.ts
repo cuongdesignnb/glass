@@ -11,9 +11,11 @@ test('product detail server-renders category links from product relationships', 
   assert.match(productPage, /primaryCategory=\{product\.category\}/);
   assert.match(productPage, /categories=\{product\.categories\}/);
   assert.match(productPage, /<Breadcrumb items=\{breadcrumbItems\} \/>[\s\S]*<ProductCategoryLinks/);
-  assert.match(links, /aria-label="Danh mục sản phẩm"/);
+  assert.match(links, /ariaLabel="Danh mục sản phẩm"/);
   assert.match(links, /<Link/);
   assert.match(links, /productCategoryUrl\(category\)/);
+  assert.match(productPage, /collections=\{product\.collections\}/);
+  assert.match(links, /\/bo-suu-tap\/\$\{encodeURIComponent/);
   assert.doesNotMatch(links, /rel=\{?['"](?:nofollow|ugc|sponsored)['"]/i);
 });
 

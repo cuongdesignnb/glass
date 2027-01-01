@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { generateMeta, generateBreadcrumbSchema } from '@/lib/seo';
 import { Metadata } from 'next';
 import { getPublicSettings } from '@/lib/settings';
+import { fetchPublicEntity, isEntityRedirect } from '@/lib/public-entity';
 
 export const revalidate = 300;
 
@@ -42,19 +43,11 @@ function pageDescription(page: any, siteName: string): string {
 }
 
 async function getPage(slug: string) {
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(`${SSR_API}/public/pages/${slug}`, {
-      headers: ssrHeaders(),
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
-    if (!res.ok) return null;
-    return res.json();
-  } catch {
-    return null;
-  }
+  const page = await fetchPublicEntity(
+    `${SSR_API}/public/pages/${encodeURIComponent(slug)}`,
+    { headers: ssrHeaders() },
+  );
+  return isEntityRedirect(page) ? null : page;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

@@ -2,12 +2,13 @@ import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { generateMeta, generateProductSchema } from '@/lib/seo';
 import { getPublicSettings } from '@/lib/settings';
+import { fetchPublicEntity, isEntityRedirect } from '@/lib/public-entity';
 import { productCategoryUrl } from '@/lib/listing-params';
 import { productColorLabel, productMaterialLabel } from '@/lib/product-schema-fields';
 import { productImageSources } from '@/lib/product-image-sources';
 import Breadcrumb from '@/components/layout/Breadcrumb';
 import ProductDetailClient from './ProductDetailClient';
-import ProductCategoryLinks from './ProductCategoryLinks';
+import ProductCategoryLinks, { ProductCollectionLinks } from './ProductCategoryLinks';
 
 export const revalidate = 60;
 
@@ -25,7 +26,6 @@ function ssrHeaders(): Record<string, string> {
 }
 
 type SearchParams = Record<string, string | string[] | undefined>;
-type ProductRedirect = { redirectTo: string };
 
 function queryString(searchParams?: SearchParams): string {
   const query = new URLSearchParams();
@@ -40,36 +40,11 @@ function queryString(searchParams?: SearchParams): string {
   return serialized ? `?${serialized}` : '';
 }
 
-function isProductRedirect(value: any): value is ProductRedirect {
-  return Boolean(value && typeof value.redirectTo === 'string' && value.redirectTo.length > 0);
-}
-
 async function getProduct(slug: string, searchParams?: SearchParams) {
-  const url = `${SSR_API}/public/products/${encodeURIComponent(slug)}${queryString(searchParams)}`;
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, {
-      headers: ssrHeaders(),
-      signal: controller.signal,
-      cache: 'no-store',
-      redirect: 'manual',
-    });
-    clearTimeout(timeout);
-    if (res.status === 301 || res.status === 308) {
-      const location = res.headers.get('location');
-      return location ? { redirectTo: location } : null;
-    }
-    if (res.status === 404) return null; // Product genuinely doesn't exist
-    if (!res.ok) {
-      console.error(`[SSR getProduct] API error ${res.status} for ${slug}`);
-      return null; // Other errors — will trigger notFound() which is better than 500
-    }
-    return res.json();
-  } catch (err: any) {
-    console.error('[SSR getProduct] FETCH ERROR:', err.message);
-    return null;
-  }
+  return fetchPublicEntity(
+    `${SSR_API}/public/products/${encodeURIComponent(slug)}${queryString(searchParams)}`,
+    { headers: ssrHeaders(), cache: 'no-store' },
+  );
 }
 
 async function getProductReviews(productId: number) {
@@ -98,11 +73,11 @@ export async function generateMetadata({
     return { title: 'Sản phẩm không tìm thấy' };
   }
 
-  if (isProductRedirect(product)) {
+  if (isEntityRedirect(product)) {
     return { alternates: { canonical: product.redirectTo }, robots: { index: false, follow: false } };
   }
 
-  const color = typeof resolvedSearchParams.color === 'string' ? resolvedSearchParams.color : undefined;
+  const color = typeof resolvedSearchParams.color === 'string' ? resolvedSearchParams.color.replace(/\s+/g, ' ').trim() : undefined;
   const optionIdsStr = typeof resolvedSearchParams.option_ids === 'string' ? resolvedSearchParams.option_ids : undefined;
   const optionIds = optionIdsStr ? optionIdsStr.split(',').map(id => parseInt(id, 10)).filter(Boolean) : [];
 
@@ -157,12 +132,12 @@ export default async function ProductDetailPage({
   const { slug } = await params;
   const resolvedSearchParams = searchParams instanceof Promise ? await searchParams : (searchParams || {});
   const product = await getProduct(slug, resolvedSearchParams);
-  if (isProductRedirect(product)) {
+  if (isEntityRedirect(product)) {
     permanentRedirect(product.redirectTo);
   }
   if (!product) notFound();
 
-  const color = typeof resolvedSearchParams.color === 'string' ? resolvedSearchParams.color : undefined;
+  const color = typeof resolvedSearchParams.color === 'string' ? resolvedSearchParams.color.replace(/\s+/g, ' ').trim() : undefined;
   const optionIdsStr = typeof resolvedSearchParams.option_ids === 'string' ? resolvedSearchParams.option_ids : undefined;
   const optionIds = optionIdsStr ? optionIdsStr.split(',').map(id => parseInt(id, 10)).filter(Boolean) : [];
 
@@ -278,6 +253,7 @@ export default async function ProductDetailPage({
           reviewData={reviewData}
           apiMediaUrl={API_MEDIA_URL}
         />
+        <ProductCollectionLinks collections={product.collections} />
       </div>
     </div>
   );

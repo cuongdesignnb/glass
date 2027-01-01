@@ -2,8 +2,9 @@ import { Metadata } from 'next';
 import { generateMeta, generateCollectionPageSchema, generateBreadcrumbSchema } from '@/lib/seo';
 import { getPublicSettings } from '@/lib/settings';
 import { publicApi } from '@/lib/api';
-import { notFound } from 'next/navigation';
-import { isOutOfRangePage, normalizeProductSearchParams, productApiParams, productListingCanonicalPolicy, productListingUrl, type RawSearchParams } from '@/lib/listing-params';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { UpstreamError } from '@/lib/public-entity';
+import { firstPageRedirectUrl, isOutOfRangePage, normalizeProductSearchParams, productApiParams, productListingCanonicalPolicy, productListingUrl, type RawSearchParams } from '@/lib/listing-params';
 import ProductListingClient from './ProductListingClient';
 
 export async function generateMetadata({ searchParams = {} }: { searchParams?: RawSearchParams }): Promise<Metadata> {
@@ -24,11 +25,14 @@ export const revalidate = 60;
 export default async function ProductListingPage({ searchParams = {} }: { searchParams?: RawSearchParams }) {
   const filters = normalizeProductSearchParams(searchParams);
   const seoPolicy = productListingCanonicalPolicy(searchParams);
+  const firstPageUrl = firstPageRedirectUrl('/san-pham', searchParams);
+  if (firstPageUrl) permanentRedirect(firstPageUrl);
   const [productResponse, categoryResponse, attributeResponse] = await Promise.all([
     publicApi.getProducts(productApiParams(filters)).catch(() => null),
     publicApi.getCategories(false).catch(() => []),
     publicApi.getProductAttributes().catch(() => ({})),
   ]);
+  if (!productResponse) throw new UpstreamError('Listing API unavailable for /san-pham');
   if (isOutOfRangePage(filters.page, productResponse)) notFound();
   const products = Array.isArray(productResponse?.data) ? productResponse.data : [];
   const categories = Array.isArray(categoryResponse)

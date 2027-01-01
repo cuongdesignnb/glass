@@ -55,7 +55,7 @@ async function fetchApi(endpoint: string, options: FetchOptions = {}) {
       (responseText && !/^\s*</.test(responseText) ? responseText.slice(0, 500) : "") ||
       `HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;
 
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: response.status });
   }
 
   return response.json();

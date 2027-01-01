@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { publicApi } from '@/lib/api';
 import { generateMeta } from '@/lib/seo';
 import { formatPrice } from '@/lib/constants';
-import { categoryListingCanonicalUrl, isOutOfRangePage, productApiParams, normalizeProductSearchParams, type RawSearchParams } from '@/lib/listing-params';
+import { categoryListingCanonicalUrl, firstPageRedirectUrl, isOutOfRangePage, productApiParams, normalizeProductSearchParams, type RawSearchParams } from '@/lib/listing-params';
+import { nullWhenNotFound, UpstreamError } from '@/lib/public-entity';
 import CategoryDescription from './CategoryDescription';
 import CategoryChildrenHub, { plainText } from './CategoryChildrenHub';
 import Breadcrumb from '@/components/layout/Breadcrumb';
@@ -20,7 +21,7 @@ function containsHtml(value: string): boolean {
 }
 
 async function loadCategory(slug: string) {
-  try { return await publicApi.getCategory(slug); } catch { return null; }
+  return publicApi.getCategory(slug).catch(nullWhenNotFound);
 }
 
 export async function generateMetadata({ params, searchParams = {} }: Props): Promise<Metadata> {
@@ -39,9 +40,12 @@ export default async function CategoryPage({ params, searchParams = {} }: Props)
   const category = await loadCategory(slug);
   if (!category || category.is_active === false) notFound();
   const resolved = searchParams instanceof Promise ? await searchParams : searchParams;
+  const firstPageUrl = firstPageRedirectUrl(`/danh-muc/${encodeURIComponent(category.slug)}`, resolved);
+  if (firstPageUrl) permanentRedirect(firstPageUrl);
   const page = typeof resolved?.page === 'string' ? resolved.page : Array.isArray(resolved?.page) ? resolved.page[0] : '1';
   const filters = normalizeProductSearchParams({ category: category.slug, page });
   const response = await publicApi.getProducts(productApiParams(filters)).catch(() => null);
+  if (!response) throw new UpstreamError(`Product list unavailable for category ${category.slug}`);
   if (isOutOfRangePage(filters.page, response)) notFound();
   const products = Array.isArray(response?.data) ? response.data : [];
   const currentPage = Number(response?.current_page) || 1;
